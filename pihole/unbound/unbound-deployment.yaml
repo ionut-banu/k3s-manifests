@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unbound
+  namespace: pihole
+  labels:
+    app: unbound
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: unbound
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app: unbound
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: unbound
+        image: crazymax/unbound:1.24.2
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: dns-udp
+          containerPort: 5053
+          protocol: UDP
+        - name: dns-tcp
+          containerPort: 5053
+          protocol: TCP
+        resources: {}
+        securityContext:
+          privileged: false
+        volumeMounts:
+        - name: unbound-config
+          mountPath: /config
+      volumes:
+      - name: unbound-config
+        configMap:
+          name: unbound-config

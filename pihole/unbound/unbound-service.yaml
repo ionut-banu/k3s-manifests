@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: unbound
+  namespace: pihole
+spec:
+  selector:
+    app: unbound
+  ports:
+  - name: dns-udp
+    port: 5053
+    targetPort: dns-udp
+    protocol: UDP
+  - name: dns-tcp
+    port: 5053
+    targetPort: dns-tcp
+    protocol: TCP
+  type: ClusterIP

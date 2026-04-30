@@ -26,7 +26,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: pihole
-        image: pihole/pihole:2025.07.1
+        image: pihole/pihole:2026.04.1
         imagePullPolicy: IfNotPresent
         env:
         - name: PIHOLE_UID
@@ -43,7 +43,7 @@ spec:
         - name: TZ
           value: Europe/Bucharest
         - name: FTLCONF_dns_upstreams
-          value: 8.8.8.8;8.8.4.4;208.67.222.222;208.67.220.220;1.1.1.1;1.0.0.1
+          value: unbound.pihole.svc.cluster.local#5053
         readinessProbe:
           failureThreshold: 3
           httpGet:
@@ -88,15 +88,11 @@ spec:
         volumeMounts:
         - mountPath: /etc/pihole
           name: config
-          subPath: etc/pihole
+          subPath: pihole/etc/pihole
         - mountPath: /etc/dnsmasq.d
           name: config
-          subPath: etc/dnsmasq.d
-      dnsConfig:
-        nameservers:
-        - 127.0.0.1
-        - 8.8.8.8
-      dnsPolicy: None
+          subPath: pihole/etc/dnsmasq.d
+      dnsPolicy: ClusterFirst
       restartPolicy: Always
       schedulerName: default-scheduler
       securityContext: {}
