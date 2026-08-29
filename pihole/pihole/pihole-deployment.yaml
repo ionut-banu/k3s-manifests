@@ -24,9 +24,22 @@ spec:
         name: pihole
     spec:
       automountServiceAccountToken: false
+      initContainers:
+        - name: wait-for-unbound
+          image: pihole/pihole:2026.07.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until getent hosts unbound.pihole.svc.cluster.local >/dev/null 2>&1; do
+                echo "waiting for unbound DNS to resolve..."
+                sleep 2
+              done
+              echo "unbound is resolvable, proceeding"
       containers:
       - name: pihole
-        image: pihole/pihole:2026.04.1
+        image: pihole/pihole:2026.07.2
         imagePullPolicy: IfNotPresent
         env:
         - name: PIHOLE_UID
