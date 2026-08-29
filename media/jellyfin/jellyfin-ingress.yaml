@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jellyfin-ingress
+  namespace: media
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+#    nginx.ingress.kubernetes.io/app-root:
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - jellyfin.ionutbanu.com
+      secretName: jellyfin.ionutbanu.com-tls
+  rules:
+    - host: jellyfin.ionutbanu.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jellyfin
+                port:
+                  number: 8096
