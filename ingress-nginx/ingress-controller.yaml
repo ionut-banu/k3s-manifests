@@ -13,8 +13,38 @@ metadata:
     metallb.universe.tf/loadBalancerIPs: 192.168.0.240
 spec:
   type: LoadBalancer
-  externalTrafficPolicy: Cluster
+  # Local (not Cluster) preserves the real client IP. With Cluster, kube-proxy
+  # SNATs the source address before it reaches the controller pod, so nginx sees
+  # a cluster-internal IP and the proxy-real-ip-cidr trust list below never
+  # matches. Safe here: a single controller replica, so there is no failover to
+  # lose, and MetalLB announces .240 from whichever node hosts the pod.
+  externalTrafficPolicy: Local
   internalTrafficPolicy: Cluster
+  # Only Cloudflare (and the LAN) may reach the ingress controller. This is what
+  # makes Cloudflare the mandatory path: WAF rules, rate limits and Access can no
+  # longer be bypassed by connecting straight to the origin IP. It also stops
+  # Host-header access to the internal *.nip.io ingresses from the internet.
+  # Source: https://www.cloudflare.com/ips-v4 -- refresh periodically.
+  loadBalancerSourceRanges:
+    # LAN -- keep this first and keep it correct, or you lose access to all nine
+    # ingresses, including the internal ones.
+    - 192.168.0.0/24
+    # Cloudflare IPv4 (the Service is SingleStack/IPv4, so no v6 list needed)
+    - 173.245.48.0/20
+    - 103.21.244.0/22
+    - 103.22.200.0/22
+    - 103.31.4.0/22
+    - 141.101.64.0/18
+    - 108.162.192.0/18
+    - 190.93.240.0/20
+    - 188.114.96.0/20
+    - 197.234.240.0/22
+    - 198.41.128.0/17
+    - 162.158.0.0/15
+    - 104.16.0.0/13
+    - 104.24.0.0/14
+    - 172.64.0.0/13
+    - 131.0.72.0/22
   ipFamilies:
     - IPv4
   ipFamilyPolicy: SingleStack

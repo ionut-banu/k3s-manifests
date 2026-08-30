@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: mysql
+  name: mysql-ingress
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: mysql.192.168.0.240.nip.io
+    http:
+      paths:
+      - pathType: Prefix
+        path: /
+        backend:
+          service:
+            name: mysql
+            port:
+              number: 3306

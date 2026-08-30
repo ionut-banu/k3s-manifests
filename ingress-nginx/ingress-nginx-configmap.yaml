@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingress-nginx-controller
+  namespace: ingress-nginx
+  labels:
+    app.kubernetes.io/component: controller
+    app.kubernetes.io/instance: ingress-nginx
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/part-of: ingress-nginx
+    app.kubernetes.io/version: 1.11.1
+data:
+  # Pre-existing setting -- kept so `kubectl apply` does not prune it.
+  allow-snippet-annotations: "false"
+
+  # Recover the real visitor IP from Cloudflare.
+  #
+  # Without this nginx logs Cloudflare's edge IPs as the client, which makes
+  # WordPress logs wrong and would make any per-IP rate limiting either inert or
+  # indiscriminate (one Cloudflare IP fronts many visitors).
+  #
+  # nginx trusts the header below ONLY when the immediate peer is inside
+  # proxy-real-ip-cidr, so this list must stay in sync with the Cloudflare ranges
+  # in ingress-controller.yaml. The LAN is deliberately NOT trusted here: real
+  # client IPs are not needed for the internal *.nip.io services, and leaving it
+  # out means a LAN host cannot spoof CF-Connecting-IP.
+  #
+  # Requires externalTrafficPolicy: Local on the controller Service -- see the
+  # comment there.
+  enable-real-ip: "true"
+  forwarded-for-header: "CF-Connecting-IP"
+  proxy-real-ip-cidr: "173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22"
+
+  # Honour X-Forwarded-Proto from Cloudflare so WordPress generates https:// URLs
+  # instead of redirect-looping. Safe because the source-range lock means only
+  # Cloudflare and the LAN can reach this listener at all.
+  use-forwarded-headers: "true"
